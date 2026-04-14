@@ -1,1 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>人生とお金の3つの質問</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 min-h-screen flex items-center justify-center p-4">
+  <div id="app" class="w-full max-w-3xl bg-white rounded-3xl shadow-xl p-8"></div>
 
+  <script>
+    const questions = [
+      'もし宝くじが当たり、一生に必要なお金が手に入ったら、あなたは何をしますか？',
+      'もし、あなたが医者から5年後に亡くなると宣告を受けたとします。あなたは、残りの5年間をどのように過ごしますか？ 生きている5年間は、健康状態は問題なく、普通に生活できるものとします。',
+      'もし、あなたが医者から24時間後に亡くなると宣告を受けたとします。あなたは、残りの24時間をどのように過ごしますか？ 生きている24時間は、健康状態は問題なく、普通に生活できるものとします。'
+    ];
+
+    const keywordMap = {
+      '自由': ['旅行','自由','好きなこと','趣味','のんびり','休む','移住'],
+      '家族・人間関係': ['家族','子ども','妻','夫','親','友人','仲間','一緒'],
+      '成長・挑戦': ['仕事','起業','挑戦','勉強','学ぶ','夢','目標','達成'],
+      '安定・安心': ['安心','安定','守る','備える','貯金','住宅','老後'],
+      '貢献': ['社会貢献','人助け','寄付','支援','教える'],
+      '楽しみ・体験': ['遊ぶ','経験','美味しい','イベント'],
+      '達成・成功': ['成功','有名','一流','結果','実績','勝つ']
+    };
+
+    let step = 0;
+    let name = '';
+    let answers = ['', '', ''];
+
+    function analyze() {
+      const combined = answers.join(' ');
+      const scores = Object.entries(keywordMap).map(([category, keywords]) => ({
+        category,
+        score: keywords.reduce((sum, kw) => sum + (combined.includes(kw) ? 1 : 0), 0)
+      })).sort((a,b)=>b.score-a.score);
+
+      const topValues = scores.filter(s=>s.score>0).slice(0,2).map(s=>s.category).join('・') || 'まだ明確な傾向は見えません';
+
+      let gap = '現在の生活と理想の方向性は比較的一致しているようです。';
+      if (answers[0] !== answers[1]) gap = '理想と現実の間に、まだ整理しきれていないテーマがある可能性があります。';
+      if (answers[2].length > answers[0].length * 1.3) gap = '切迫した状況を想像したときに本音がより明確になっており、後回しにしているテーマがあるかもしれません。';
+
+      let money = 'お金を人生の目的ではなく、手段として捉える傾向があります。';
+      if (/貯金|資産|お金|増やす/.test(answers[0])) money = 'お金そのものへの意識が強く、安心材料として重視している傾向があります。';
+      if (/不安|心配|備え/.test(combined)) money = 'お金に対して防衛・備えの意識が強い傾向があります。';
+
+      return { topValues, gap, money };
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+
+      if (step === 0) {
+        app.innerHTML = `
+          <h1 class="text-2xl font-bold mb-4">人生とお金の3つの質問</h1>
+          <p class="mb-6">これからあなたの人生とお金について考える3つの質問を行います。</p>
+          <button onclick="step=1;render()" class="px-6 py-3 bg-slate-800 text-white rounded-2xl">進む</button>
+        `;
+        return;
+      }
+
+      if (step === 1) {
+        app.innerHTML = `
+          <p class="mb-4">名前（ニックネーム可）を入力してください。</p>
+          <input id="nameInput" class="w-full border rounded-xl p-3 mb-4" />
+          <button onclick="name=document.getElementById('nameInput').value; if(name){step=2;render()}" class="px-6 py-3 bg-slate-800 text-white rounded-2xl">進む</button>
+        `;
+        return;
+      }
+
+      if (step >= 2 && step <= 4) {
+        const idx = step - 2;
+        app.innerHTML = `
+          <p class="mb-4">${questions[idx]}</p>
+          <textarea id="answerInput" class="w-full border rounded-xl p-3 min-h-[140px] mb-4">${answers[idx]}</textarea>
+          <button onclick="answers[${idx}]=document.getElementById('answerInput').value; if(answers[${idx}]){step=${step<4?step+1:5};render()}" class="px-6 py-3 bg-slate-800 text-white rounded-2xl">進む</button>
+        `;
+        return;
+      }
+
+      if (step === 5) {
+        app.innerHTML = `<p class="text-lg">ただいま診断中…</p>`;
+        setTimeout(()=>{
+          const result = analyze();
+          app.innerHTML = `
+            <h2 class="text-2xl font-bold mb-4">${name}さんの診断結果</h2>
+            <p class="mb-3"><strong>大切にしている価値観：</strong>${result.topValues}</p>
+            <p class="mb-3"><strong>人生とのギャップ：</strong>${result.gap}</p>
+            <p class="mb-6"><strong>お金との向き合い方：</strong>${result.money}</p>
+            <button onclick="step=0;name='';answers=['','',''];render()" class="px-6 py-3 border rounded-2xl">最初に戻る</button>
+          `;
+        }, 1200);
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
